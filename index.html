@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGIS Lũ Lịch Sử 2025 – Phường Ghềnh Ráng, TP. Quy Nhơn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+            <path d="M5 17c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>Lũ Lịch Sử 2025 • Phường Ghềnh Ráng</h1>
+            <span class="event-pill">Đợt lũ 11/2025</span>
+          </div>
+          <p class="brand-subtitle">Hệ thống WebGIS giám sát diễn biến ngập lụt, sạt lở taluy &amp; điều phối ứng phó – TP. Quy Nhơn</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="live-clock" id="activeTimeBadge">
+          <span class="pulse-dot"></span>
+          <span id="headerTimestamp">19/11/2025 • 02:00 (Đỉnh lũ)</span>
+        </div>
+        <button class="btn btn-ghost" id="btnResetView" title="Đưa bản đồ về trọng tâm ngập Ghềnh Ráng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Ghềnh Ráng</span>
+        </button>
+        <button class="btn btn-ghost" id="btnFitBoundary" title="Phóng toàn bộ ranh giới QNN_jonson_wgs84.geojson">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          <span>Ranh giới QNN</span>
+        </button>
+        <button class="btn btn-primary" id="btnExportCsv" title="Xuất thống kê điểm ngập hiện tại ra CSV">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Xuất CSV</span>
+        </button>
+        <button class="btn btn-icon mobile-only" id="btnToggleDrawer" aria-label="Mở bảng biểu đồ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar: KPIs, Layers, Zone Search & List -->
+      <aside class="sidebar-left" id="sidebarLeft">
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Chỉ số tại thời điểm chọn</h2>
+            <span class="status-chip" id="alertLevelChip">Báo động III</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card kpi-depth">
+              <span class="kpi-label">Ngập cực đại</span>
+              <strong class="kpi-value" id="kpiMaxDepth">1.85 m</strong>
+              <span class="kpi-sub" id="kpiMaxLoc">Chế Lan Viên – KV2</span>
+            </div>
+            <div class="kpi-card kpi-rain">
+              <span class="kpi-label">Mưa tích lũy</span>
+              <strong class="kpi-value" id="kpiRainfall">486 mm</strong>
+              <span class="kpi-sub" id="kpiRainRate">+54 mm/h</span>
+            </div>
+            <div class="kpi-card kpi-area">
+              <span class="kpi-label">Diện tích ngập</span>
+              <strong class="kpi-value" id="kpiArea">142.6 ha</strong>
+              <span class="kpi-sub">Trên 14 điểm trũng</span>
+            </div>
+            <div class="kpi-card kpi-houses">
+              <span class="kpi-label">Hộ ảnh hưởng</span>
+              <strong class="kpi-value" id="kpiHouseholds">1,240 hộ</strong>
+              <span class="kpi-sub" id="kpiEvacuated">Đã sơ tán: 385 hộ</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Lớp dữ liệu WebGIS</h2>
+          </div>
+          <div class="layer-list">
+            <label class="layer-item">
+              <input type="checkbox" id="layerFlood" checked />
+              <span class="layer-swatch swatch-flood"></span>
+              <span class="layer-name">Vùng ngập lụt theo độ sâu</span>
+            </label>
+            <label class="layer-item">
+              <input type="checkbox" id="layerDrainage" checked />
+              <span class="layer-swatch swatch-drain"></span>
+              <span class="layer-name">Hướng thoát lũ &amp; suối chân núi</span>
+            </label>
+            <label class="layer-item">
+              <input type="checkbox" id="layerStations" checked />
+              <span class="layer-swatch swatch-station"></span>
+              <span class="layer-name">Trạm đo mực nước &amp; lượng mưa</span>
+            </label>
+            <label class="layer-item">
+              <input type="checkbox" id="layerLandslide" checked />
+              <span class="layer-swatch swatch-landslide"></span>
+              <span class="layer-name">Điểm sạt lở taluy (QL1D – Quy Hòa)</span>
+            </label>
+            <label class="layer-item">
+              <input type="checkbox" id="layerShelters" checked />
+              <span class="layer-swatch swatch-shelter"></span>
+              <span class="layer-name">Điểm sơ tán &amp; cứu hộ an toàn</span>
+            </label>
+            <label class="layer-item">
+              <input type="checkbox" id="layerBoundary" checked />
+              <span class="layer-swatch swatch-boundary"></span>
+              <span class="layer-name">Ranh giới chuẩn (QNN_jonson_wgs84)</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel-section zone-list-section">
+          <div class="section-header">
+            <h2>Khu vực ngập trọng yếu</h2>
+            <span class="count-badge" id="zoneCountBadge">8 khu vực</span>
+          </div>
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="zoneSearchInput" placeholder="Tìm tuyến đường, khu vực (VD: Chế Lan Viên)..." />
+          </div>
+          <div class="severity-filters" id="severityFilters">
+            <button class="filter-pill active" data-level="all">Tất cả</button>
+            <button class="filter-pill" data-level="critical">&gt; 1.5m</button>
+            <button class="filter-pill" data-level="high">0.8–1.5m</button>
+            <button class="filter-pill" data-level="medium">0.3–0.8m</button>
+          </div>
+          <div class="zone-cards" id="zoneCardsList">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center Map Viewport -->
+      <section class="map-stage">
+        <div id="map"></div>
+
+        <!-- Floating Basemap Switcher -->
+        <div class="map-floating-top-right">
+          <div class="basemap-switcher" role="group" aria-label="Chọn bản đồ nền">
+            <button class="basemap-btn active" data-basemap="dark">Nền tối</button>
+            <button class="basemap-btn" data-basemap="osm">Đường phố</button>
+            <button class="basemap-btn" data-basemap="satellite">Vệ tinh</button>
+            <button class="basemap-btn" data-basemap="topo">Địa hình</button>
+          </div>
+        </div>
+
+        <!-- Floating Legend -->
+        <div class="map-legend" id="mapLegend">
+          <div class="legend-title">
+            <span>Chú giải độ sâu ngập (m)</span>
+            <button class="legend-toggle" id="btnToggleLegend" title="Thu gọn chú giải">−</button>
+          </div>
+          <div class="legend-body" id="legendBody">
+            <div class="legend-row"><span class="color-box level-4"></span><span>&gt; 1.50 m (Ngập rất sâu – Nguy hiểm)</span></div>
+            <div class="legend-row"><span class="color-box level-3"></span><span>0.80 – 1.50 m (Ngập sâu – Chia cắt)</span></div>
+            <div class="legend-row"><span class="color-box level-2"></span><span>0.30 – 0.80 m (Ngập trung bình)</span></div>
+            <div class="legend-row"><span class="color-box level-1"></span><span>0.10 – 0.30 m (Ngập cục bộ)</span></div>
+            <hr class="legend-sep" />
+            <div class="legend-row"><span class="dot-icon icon-station"></span><span>Trạm đo thủy văn / mưa</span></div>
+            <div class="legend-row"><span class="dot-icon icon-landslide"></span><span>Điểm sạt lở đất đá taluy</span></div>
+            <div class="legend-row"><span class="dot-icon icon-shelter"></span><span>Điểm tập kết / sơ tán dân</span></div>
+          </div>
+        </div>
+
+        <!-- Bottom Timeline Playback Bar -->
+        <div class="timeline-bar">
+          <div class="timeline-controls">
+            <button class="ctrl-btn" id="btnPrevStep" title="Mốc trước">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+            </button>
+            <button class="ctrl-btn ctrl-play" id="btnPlayPause" title="Phát / Tạm dừng mô phỏng diễn biến lũ">
+              <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="iconPause" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button class="ctrl-btn" id="btnNextStep" title="Mốc tiếp theo">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+            <button class="speed-btn" id="btnSpeed" title="Tốc độ phát">1x</button>
+          </div>
+
+          <div class="timeline-slider-wrap">
+            <div class="timeline-meta">
+              <span class="timeline-phase" id="timelinePhaseText">Đỉnh lũ lịch sử – Nước từ triền núi Xuân Vân &amp; Vũng Chua dồn mạnh</span>
+              <span class="timeline-step-counter" id="timelineStepCounter">Mốc 6 / 12</span>
+            </div>
+            <input type="range" id="timelineSlider" min="0" max="11" value="5" step="1" aria-label="Dòng thời gian lũ 2025" />
+            <div class="timeline-ticks" id="timelineTicks">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Analytics & Detail Panel -->
+      <aside class="sidebar-right" id="sidebarRight">
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Biểu đồ thủy văn đợt lũ 2025</h2>
+            <span class="chart-unit">Mưa (mm/h) • Mực nước (m)</span>
+          </div>
+          <div class="hydrograph-container">
+            <svg id="hydrographSvg" viewBox="0 0 360 190" preserveAspectRatio="none" aria-label="Biểu đồ mưa và mực nước lũ"></svg>
+            <div class="hydrograph-tooltip" id="hydrographTooltip" hidden></div>
+          </div>
+          <div class="chart-legend-inline">
+            <span><i class="leg-bar"></i> Mưa giờ (mm/h)</span>
+            <span><i class="leg-line"></i> Mực nước Suối Vũng Chua (m)</span>
+            <span><i class="leg-warn"></i> Ngưỡng BĐ III (3.2m)</span>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>Mức độ ảnh hưởng theo tiểu khu</h2>
+          </div>
+          <div class="district-bars" id="districtBars">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <section class="panel-section detail-card-section" id="selectedDetailBox">
+          <div class="section-header">
+            <h2>Chi tiết điểm đang chọn</h2>
+          </div>
+          <div class="selected-detail-body" id="selectedDetailBody">
+            <p class="empty-hint">Nhấp vào một vùng ngập, trạm đo hoặc điểm sạt lở trên bản đồ để xem thông tin chi tiết &amp; khuyến nghị ứng phó.</p>
+          </div>
+        </section>
+
+        <footer class="data-disclaimer">
+          <strong>Ghi chú dữ liệu:</strong> Ranh giới hành chính được nạp chuẩn từ tệp <code>QNN_jonson_wgs84.geojson</code> (P. Quy Nhơn Nam – sáp nhập từ Ghềnh Ráng, Quang Trung, Nguyễn Văn Cừ, Ngô Mây; diện tích 36,36 km²). Các vùng ngập theo giờ là kịch bản tái hiện WebGIS trên tọa độ thực địa Ghềnh Ráng.
+        </footer>
+      </aside>
+    </main>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="data/qnn_boundary.js"></script>
+  <script src="data/flood_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
